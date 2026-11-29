@@ -117,7 +117,7 @@ class TestBusinessRules:
             assert response.status_code == 201, f"Deveria aceitar {field}=3"
             break  # só precisa testar um válido
 
-    def test_rn04_coach_accesses_only_own_data(self, client: TestClient, db_session):
+    def test_rn04_coach_accesses_only_own_data(self, client: TestClient, db_session, test_user):
         """RN-04: Treinador só acessa suas equipes/atletas/avaliações."""
         from app.models.user import User
         from app.core.security import get_password_hash
