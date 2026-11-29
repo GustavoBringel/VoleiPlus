@@ -22,7 +22,7 @@ Obrigado por contribuir com o Vôlei+. Este guia define como a equipe trabalha n
 
 1. **O usuário vem primeiro.** Funcionalidades nascem de necessidades validadas com o parceiro (ver [descoberta.md](docs/descoberta.md)), não de suposições.
 2. **Pequeno e frequente.** Mudanças pequenas e integradas com frequência são mais fáceis de revisar e menos arriscadas.
-3. **A `main` sempre funciona.** Nada quebrado vai para a branch principal.
+3. **A `develop` sempre funciona.** Nada quebrado vai para a branch principal.
 4. **Tudo rastreável.** Cada mudança de código deve poder ser ligada a uma issue e a um requisito (ex.: `RF-15`).
 5. **Respeito e colaboração.** Revisões criticam o código, não a pessoa.
 
@@ -42,25 +42,25 @@ Obrigado por contribuir com o Vôlei+. Este guia define como a equipe trabalha n
 ## Fluxo de trabalho
 
 1. Escolha uma issue (ou crie uma) e atribua a você.
-2. Atualize a `main` local:
+2. Atualize a `develop` local:
 
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout develop
+   git pull origin develop
    ```
 
-3. Crie uma branch a partir da `main`:
+3. Crie uma branch a partir de `develop`:
 
    ```bash
    git checkout -b feat/chamada-presenca
    ```
 
 4. Desenvolva em commits pequenos, com testes quando aplicável.
-5. Antes de abrir o PR, atualize sua branch com a `main` e resolva conflitos:
+5. Antes de abrir o PR, atualize sua branch com `develop` e resolva conflitos:
 
    ```bash
    git fetch origin
-   git rebase origin/main
+   git rebase origin/develop
    ```
 
 6. Envie a branch e abra o pull request:
@@ -74,7 +74,7 @@ Obrigado por contribuir com o Vôlei+. Este guia define como a equipe trabalha n
 
 ## Branches
 
-A `main` é protegida: não se faz push direto nela.
+A `develop` é protegida: mudanças entram por pull request com ao menos uma aprovação; não se faz push direto nela.
 
 | Prefixo | Uso | Exemplo |
 |---|---|---|
@@ -200,7 +200,7 @@ Sugestões vindas do parceiro ou dos usuários devem receber a etiqueta `feedbac
 
 ## Padrões de código
 
-Os detalhes dependem da stack, que ainda será definida. Enquanto isso, valem estas regras gerais:
+Regras gerais, válidas para o back-end e o front-end:
 
 - Nomes de variáveis, funções e arquivos descritivos e consistentes.
 - Funções curtas e com uma responsabilidade.
@@ -209,16 +209,60 @@ Os detalhes dependem da stack, que ainda será definida. Enquanto isso, valem es
 - Validar toda entrada do usuário no servidor, não só na interface.
 - Nunca guardar senha em texto puro.
 - Usar migrações para qualquer alteração do banco; não alterar o banco "na mão".
-- Adotar um formatador e um linter assim que a stack for escolhida, e rodá-los antes do commit.
+- Rodar o formatador e o linter antes do commit.
 
-> Atualizar esta seção com as ferramentas da stack escolhida.
+**Back-end (Python, FastAPI)**
+
+- Usar _type hints_ nas funções e seguir o PEP 8, com Ruff para lint e formatação.
+- Separar os modelos do banco (SQLAlchemy) dos esquemas de entrada e saída (Pydantic).
+- Regras de negócio em funções/serviços próprios, não dentro das rotas.
+- Toda alteração no banco por migração do Alembic, revisada no PR; não editar migrações já aplicadas.
+- Variáveis de ambiente para configuração e segredos (`.env` fora do Git, `.env.example` no repositório).
+
+**Front-end (React, Vite)**
+
+- Componentes funcionais pequenos e reutilizáveis, com nomes descritivos.
+- Chamadas à API concentradas em um módulo próprio, não espalhadas pelos componentes.
+- JavaScript (sem TypeScript); ESLint para lint e Prettier para formatação.
+- Tratar estados de carregamento, erro e lista vazia em toda tela que consome a API.
+- Pensar primeiro no celular (mobile first).
+
+**Contrato da API**
+
+- O contrato fica na documentação OpenAPI gerada pelo FastAPI e no `docs/api.md`, se existir.
+- Mudou rota ou formato de resposta? Atualize o contrato no mesmo PR, avise o outro integrante e peça a aprovação dos dois.
 
 ## Testes
 
 - Funcionalidades novas devem vir com testes sempre que viável, ao menos para as regras de negócio (ex.: `RN-02`, presença duplicada).
 - Correções de erro devem incluir um teste que falhava antes da correção.
 - Rode os testes localmente antes de abrir o PR.
+- Back-end: `pytest`. Front-end: Vitest e testes de componentes.
 - Teste a interface em tamanho de celular, que é o uso principal na quadra.
+
+**Comandos úteis do front-end**
+
+```bash
+cd frontend
+
+# Instalar dependências
+npm install
+
+# Desenvolvimento
+npm run dev
+
+# Testes
+npm run test           # Executa todos os testes
+npm run test:ui        # Abre interface visual do Vitest
+
+# Lint e formatação
+npm run lint           # ESLint
+npm run format         # Prettier
+
+# Build
+npm run build          # Gera pasta dist/ para produção
+npm run preview        # Preview do build de produção
+```
 
 ## Documentação
 
