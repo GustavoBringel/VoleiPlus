@@ -4,12 +4,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 # Adiciona src ao path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from app.core.config import settings
 from app.core.database import Base
 from app.api.deps import get_db  # Import from deps, not core.database
 from app.main import app
@@ -17,15 +19,25 @@ from app.models import User, UserRole, Team, Athlete, Training, Attendance, Eval
 from app.services.auth_service import AuthService
 
 
-# Banco de dados SQLite em memória compartilhado
-# StaticPool garante que a mesma conexão seja reutilizada
-from sqlalchemy.pool import StaticPool
+# Cria engine baseado na DATABASE_URL do settings (permite SQLite local e PostgreSQL no CI)
+def _create_test_engine():
+    """Cria engine de teste baseada na DATABASE_URL configurada."""
+    database_url = settings.DATABASE_URL
 
-engine = create_engine(
-    "sqlite:///:memory:",
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
+    if database_url.startswith("sqlite"):
+        # SQLite: usa StaticPool para compartilhar conexão em memória
+        return create_engine(
+            "sqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    else:
+        # PostgreSQL (ou outros): usa pool padrão
+        # No CI, o DATABASE_URL aponta para o PostgreSQL de teste
+        return create_engine(database_url, pool_pre_ping=True)
+
+
+engine = _create_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Conexão compartilhada para toda a sessão de testes
